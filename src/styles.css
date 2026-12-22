@@ -1,0 +1,949 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+/* Landing without its 3D scene: reduced motion, or no WebGL */
+@custom-variant still {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:is(.no-scene *) {
+    @slot;
+  }
+}
+
+/* iTec Labs: research, development and innovation area of iTec Rio Cuarto.
+ * Typography: Oswald (display, same as the institutional site), Source Sans 3 (body),
+ * Source Code Pro (code only).
+ * Red is reserved for brand and actions; use the `data` blue for values and charts.
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --font-sans: "Source Sans 3", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Oswald", "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-glow: var(--glow);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-grid: var(--grid);
+
+  /* Data accent: neutral/positive values, charts and simulator controls */
+  --color-data: var(--data);
+  --color-data-soft: var(--data-soft);
+
+  /* Logo colors, one per live demo */
+  --color-labs-red: var(--labs-red);
+  --color-labs-green: var(--labs-green);
+  --color-labs-yellow: var(--labs-yellow);
+  --color-labs-blue: var(--labs-blue);
+  --color-ink: var(--ink);
+}
+
+:root {
+  --radius: 0.375rem;
+
+  /* Brand constants, sampled from the iTec and iTec Labs logos */
+  --labs-red: #c4202b;
+  --labs-red-bright: #e23d35;
+  --labs-green: #3f8a48;
+  --labs-yellow: #f8df4c;
+  --labs-blue: #3b76bb;
+  --ink: #1d2b38;
+
+  /* Quiet tones derived from the logo colors, for surfaces */
+  --tone-red: #6e2830;
+  --tone-green: #c3d3c5;
+  --tone-yellow: #e8dcb0;
+  --tone-blue: #bfd0df;
+
+  --background: #ffffff;
+  --foreground: #1d2b38;
+  --card: #ffffff;
+  --card-foreground: #1d2b38;
+  --popover: #ffffff;
+  --popover-foreground: #1d2b38;
+
+  --primary: #c4202b;
+  --primary-foreground: #ffffff;
+  --glow: #c4202b;
+
+  --data: #2b639f;
+  --data-soft: #e8f0f9;
+
+  --secondary: #f1f2f5;
+  --secondary-foreground: #1d2b38;
+  --muted: #f1f2f5;
+  --muted-foreground: #5a5759;
+  --accent: #eceef2;
+  --accent-foreground: #1d2b38;
+
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --success: #2f7a3a;
+  --warning: #96690a;
+
+  --border: #d3d7de;
+  --input: #bfc4ce;
+  --ring: #2b639f;
+  --grid: rgba(29, 43, 56, 0.08);
+
+  --chart-1: #2b639f;
+  --chart-2: #3f8a48;
+  --chart-3: #b8860b;
+  --chart-4: #c4202b;
+  --chart-5: #7b8494;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1d2b38;
+  --sidebar-primary: #c4202b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f2f5;
+  --sidebar-accent-foreground: #1d2b38;
+  --sidebar-border: #d3d7de;
+  --sidebar-ring: #2b639f;
+}
+
+/* Color bands. A section takes one of these classes plus `bg-background text-foreground`
+ * and every token inside it follows. The pure logo colors stay in the logo and its balls;
+ * bands use quieter tones derived from them. Agro, Tambo and Data Lake are light;
+ * Analista Nocturno is dark because it works at night. */
+.band-silver,
+.band-green,
+.band-yellow,
+.band-blue {
+  --foreground: #1d2b38;
+  --card-foreground: #1d2b38;
+  --primary-foreground: #ffffff;
+  --accent-foreground: #1d2b38;
+  --data: #1d2b38;
+  --ring: #1d2b38;
+  --warning: #7a5200;
+}
+.band-silver {
+  --background: #dce3eb;
+  --muted-foreground: #434f5b;
+  --card: #ffffff;
+  --border: #bcc6d2;
+  --input: #97a4b5;
+  --accent: #cdd6e1;
+}
+.band-green {
+  --background: #c3d3c5;
+  --card: #dfe9e0;
+  --muted: #dfe9e0;
+  --muted-foreground: #3d4e42;
+  --border: #9fb6a3;
+  --input: #9fb6a3;
+  --accent: #9fb6a3;
+  --primary: #2f5a40;
+}
+.band-yellow {
+  --background: #e8dcb0;
+  --card: #f4ecd0;
+  --muted: #f4ecd0;
+  --muted-foreground: #544c33;
+  --border: #cbbb82;
+  --input: #cbbb82;
+  --accent: #cbbb82;
+  --primary: #6b5518;
+}
+.band-blue {
+  --background: #bfd0df;
+  --card: #dde7ef;
+  --muted: #dde7ef;
+  --muted-foreground: #3a4a59;
+  --border: #98afc4;
+  --input: #98afc4;
+  --accent: #98afc4;
+  --primary: #284f73;
+}
+
+.band-red,
+.band-night,
+.dark .band-green,
+.dark .band-yellow,
+.dark .band-blue {
+  --foreground: #ffffff;
+  --card-foreground: #ffffff;
+  --primary: #ffffff;
+  --accent: rgba(255, 255, 255, 0.14);
+  --accent-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.28);
+  --input: rgba(255, 255, 255, 0.48);
+  --data: #ffffff;
+  --glow: #ffffff;
+  --warning: #f8df4c;
+  --ring: #ffffff;
+}
+.band-red {
+  --background: #6e2830;
+  --card: #5a1f27;
+  --muted: #5a1f27;
+  --muted-foreground: #f0d9d8;
+  --primary-foreground: #6e2830;
+}
+.dark .band-green {
+  --background: #35523f;
+  --card: #2a4333;
+  --muted: #2a4333;
+  --muted-foreground: #d9e6dc;
+  --primary-foreground: #35523f;
+}
+.dark .band-yellow {
+  --background: #6b5826;
+  --card: #57471d;
+  --muted: #57471d;
+  --muted-foreground: #f3ead0;
+  --primary-foreground: #6b5826;
+}
+.dark .band-blue {
+  --background: #2f4f6b;
+  --card: #254058;
+  --muted: #254058;
+  --muted-foreground: #d8e4ee;
+  --primary-foreground: #2f4f6b;
+}
+.band-night {
+  --background: #24405a;
+  --card: #2f4f6b;
+  --muted: #2f4f6b;
+  --muted-foreground: #cddae5;
+  --primary: #c4303a;
+  --primary-foreground: #ffffff;
+  --data: #b4d0ea;
+}
+
+/* The landing: one petrol night sky, whatever the theme */
+.band-cosmos {
+  color-scheme: dark;
+  --background: #0f2d45;
+  --foreground: #ffffff;
+  --muted-foreground: #cfdfec;
+  --card: #1a4362;
+  --card-foreground: #ffffff;
+  --muted: #1a4362;
+  --primary: #d5342f;
+  --primary-foreground: #ffffff;
+  --accent: rgba(255, 255, 255, 0.14);
+  --accent-foreground: #ffffff;
+  --border: rgba(190, 220, 245, 0.24);
+  --input: rgba(190, 220, 245, 0.42);
+  --data: #9cc8f5;
+  --ring: #9cc8f5;
+}
+
+/* Demo pages: `data` (values, charts, controls) takes the tone of the page's own color */
+.theme-red {
+  --data: #96303c;
+  --data-soft: #f7eae9;
+  --chart-1: #96303c;
+}
+.theme-green {
+  --data: #2f6b45;
+  --data-soft: #e7f0e9;
+  --chart-1: #2f6b45;
+}
+.theme-yellow {
+  --data: #7d6216;
+  --data-soft: #f7f0d9;
+  --chart-1: #7d6216;
+}
+.dark .theme-red {
+  --data: #f2adab;
+  --data-soft: #4b2f3c;
+}
+.dark .theme-green {
+  --data: #a3d3af;
+  --data-soft: #2a4a41;
+}
+.dark .theme-yellow {
+  --data: #ecd27a;
+  --data-soft: #474229;
+}
+
+/* Liquid of the result panels, and the balls that float on it */
+.band-red {
+  --liquid: #8d3440;
+  --ball-1: #e07070;
+  --ball-2: #c4202b;
+  --ball-3: #dfe4ea;
+}
+.band-green {
+  --liquid: #a3c0a8;
+  --ball-1: #ffffff;
+  --ball-2: #3f8a48;
+  --ball-3: #2f5a40;
+}
+.band-yellow {
+  --liquid: #e2c85c;
+  --ball-1: #ffffff;
+  --ball-2: #f8df4c;
+  --ball-3: #a98a2a;
+}
+.band-blue {
+  --liquid: #9cbad5;
+  --ball-1: #ffffff;
+  --ball-2: #3b76bb;
+  --ball-3: #284f73;
+}
+.dark .band-green {
+  --liquid: #446a52;
+}
+.dark .band-yellow {
+  --liquid: #806a2c;
+}
+.dark .band-blue {
+  --liquid: #40688b;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #182b3c;
+  --foreground: #ffffff;
+  --card: #21394e;
+  --card-foreground: #ffffff;
+  --popover: #21394e;
+  --popover-foreground: #ffffff;
+
+  --primary: #d5342f;
+  --primary-foreground: #ffffff;
+  --glow: #ff9a90;
+
+  --data: #9cc8f5;
+  --data-soft: #2b4d6b;
+
+  --secondary: #1f3548;
+  --secondary-foreground: #ffffff;
+  --muted: #29435a;
+  --muted-foreground: #c6d4e6;
+  --accent: #315069;
+  --accent-foreground: #ffffff;
+
+  --destructive: #ff8a80;
+  --destructive-foreground: #1d2b38;
+  --success: #86d391;
+  --warning: #f8df4c;
+
+  --border: #3d5a73;
+  --input: #5f7f9a;
+  --ring: #9cc8f5;
+  --grid: rgba(255, 255, 255, 0.1);
+
+  --chart-1: #9cc8f5;
+  --chart-2: #86d391;
+  --chart-3: #f8df4c;
+  --chart-4: #ff9a90;
+  --chart-5: #bfc9d8;
+
+  --sidebar: #21394e;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #d5342f;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #315069;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #3d5a73;
+  --sidebar-ring: #9cc8f5;
+}
+.dark .band-silver {
+  --background: #24405a;
+  --foreground: #ffffff;
+  --muted-foreground: #d3dfee;
+  --card: #1c3347;
+  --border: #4a6883;
+  --input: #7391ac;
+  --accent: #315069;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+  /* Figures and short data labels: body face with aligned digits */
+  .font-mono-data {
+    font-feature-settings: "tnum";
+  }
+  pre.font-mono-data,
+  code.font-mono-data {
+    font-family: var(--font-mono);
+  }
+
+  .glass {
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+  .glass-strong {
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+  .text-glow {
+    color: var(--primary);
+  }
+  .dark .text-glow {
+    color: var(--glow);
+  }
+
+  .label-tag {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--muted-foreground);
+  }
+  .data-tick {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-feature-settings: "tnum";
+    color: var(--muted-foreground);
+  }
+
+  .pulse-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--labs-green);
+  }
+
+  @keyframes draw-line {
+    from {
+      stroke-dashoffset: 1000;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .draw-line {
+    stroke-dasharray: 1000;
+    animation: draw-line 2.4s ease-out forwards;
+  }
+
+  /* Hero flask: bubbles rise once out of the liquid on page load */
+  @keyframes bubble-rise {
+    from {
+      transform: translateY(var(--rise)) scale(0.35);
+      opacity: 0;
+    }
+    35% {
+      opacity: 1;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  .flask-bubble {
+    animation: bubble-rise 1.3s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+  }
+
+  /* Logo balls: the trio turns around its own center, which is the only path that
+   * clears both the LABs lettering and the liquid. */
+  @keyframes logo-orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .logo-orbit {
+    transform-origin: 27.6% 33.9%;
+    animation: logo-orbit 16s linear infinite;
+  }
+  .logo-ball {
+    position: absolute;
+    width: 11.7%;
+    height: 11.7%;
+    border-radius: 9999px;
+  }
+
+  /* Slider whose thumb is one of the logo balls */
+  .ball-range {
+    display: block;
+    width: 100%;
+    height: 40px;
+    cursor: pointer;
+    appearance: none;
+    background: linear-gradient(to right, var(--data) var(--fill), var(--border) var(--fill))
+      center / 100% 4px no-repeat;
+  }
+  .ball-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 34% 28%, #ffffff 4%, var(--data) 42%);
+    transition: scale 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  .ball-range::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 34% 28%, #ffffff 4%, var(--data) 42%);
+    transition: scale 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  .ball-range:hover::-webkit-slider-thumb {
+    scale: 1.12;
+  }
+  .ball-range:active::-webkit-slider-thumb {
+    scale: 1.35;
+  }
+  .ball-range:hover::-moz-range-thumb {
+    scale: 1.12;
+  }
+  .ball-range:active::-moz-range-thumb {
+    scale: 1.35;
+  }
+
+  /* Entrances. `data-view` comes from useInView */
+  [data-view="waiting"] > .chart-reveal {
+    clip-path: inset(-8% 100% -8% -4%);
+  }
+  [data-view="shown"] > .chart-reveal {
+    clip-path: inset(-8% -4% -8% -4%);
+    transition: clip-path 1.3s cubic-bezier(0.4, 0, 0.15, 1);
+  }
+  @keyframes ball-drop {
+    0% {
+      transform: translateY(-120px);
+      opacity: 0;
+      animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+    }
+    45% {
+      transform: none;
+      opacity: 1;
+      animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1);
+    }
+    65% {
+      transform: translateY(-26px);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+    }
+    82% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1);
+    }
+    91% {
+      transform: translateY(-7px);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+    }
+  }
+  [data-view="waiting"] .ball-drop {
+    opacity: 0;
+  }
+  [data-view="shown"] .ball-drop {
+    animation: ball-drop 0.95s calc(var(--i) * 0.16s) both;
+  }
+  @keyframes bar-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  .bar-grow {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: bar-grow 0.7s calc(var(--i) * 35ms) cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  }
+  @keyframes value-in {
+    from {
+      transform: translateY(70%);
+      opacity: 0;
+    }
+  }
+  .value-in {
+    animation: value-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* Case study: one ball carries the data through the five stages, resting at each */
+  @keyframes pipeline-run {
+    0%,
+    8% {
+      left: 0;
+    }
+    20%,
+    28% {
+      left: 20%;
+    }
+    40%,
+    48% {
+      left: 40%;
+    }
+    60%,
+    68% {
+      left: 60%;
+    }
+    80%,
+    94% {
+      left: 80%;
+      opacity: 1;
+    }
+    98%,
+    100% {
+      left: 80%;
+      opacity: 0;
+    }
+  }
+  .pipeline-ball {
+    background: radial-gradient(circle at 34% 28%, #ffffff 4%, #e2454a 40%);
+    animation: pipeline-run 9s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+  }
+
+  /* Landing ------------------------------------------------------------- */
+  .cosmos-still {
+    background:
+      radial-gradient(60% 70% at 74% 50%, rgba(60, 140, 200, 0.35), transparent 70%),
+      radial-gradient(50% 50% at 10% 90%, rgba(150, 48, 60, 0.35), transparent 70%), #0f2d45;
+  }
+  .cosmos-still {
+    @variant still {
+      position: absolute;
+      bottom: auto;
+      height: 100svh;
+      background: url("/3d/cosmos.webp") 70% 50% / cover;
+      mask-image: linear-gradient(#000 70%, transparent);
+    }
+  }
+  .cosmos-label {
+    opacity: 0;
+    visibility: hidden;
+    text-shadow:
+      0 0 14px #0f2d45,
+      0 0 4px #0f2d45;
+    transition:
+      opacity 0.35s,
+      visibility 0.35s;
+  }
+  .cosmos-label[data-visible="true"] {
+    opacity: 1;
+    visibility: visible;
+  }
+  .cosmos-panel {
+    border-radius: 1.25rem;
+    border: 1px solid var(--border);
+    background: rgba(15, 45, 69, 0.72);
+    backdrop-filter: blur(14px);
+  }
+
+  /* A pool of sky under the text, so a passing world never fights with it */
+  .hero-copy::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: -6%;
+    bottom: -30%;
+    width: min(720px, 110vw);
+    height: 160%;
+    background: radial-gradient(closest-side, rgba(15, 45, 69, 0.88) 35%, transparent);
+    pointer-events: none;
+  }
+  @media (max-width: 767px) {
+    .hero-copy::before {
+      bottom: -12%;
+      height: 72%;
+    }
+  }
+  .hero-copy {
+    transition:
+      opacity 0.6s,
+      translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0.6s;
+  }
+
+  /* Names of the demos next to the drum: the one in front opens up */
+  .demo-name {
+    font-size: 1.5rem;
+    color: var(--muted-foreground);
+    transform-origin: left;
+    transition:
+      color 0.4s,
+      scale 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  }
+  .demo-name:hover {
+    color: var(--foreground);
+  }
+  .demo-item[data-active="true"] .demo-name {
+    color: var(--foreground);
+    scale: 1.3;
+  }
+  .demo-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    background: var(--glow);
+    transition: box-shadow 0.5s;
+  }
+  .demo-item[data-active="true"] .demo-dot {
+    box-shadow: 0 0 14px 3px color-mix(in srgb, var(--glow) 60%, transparent);
+  }
+  .demo-detail {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.4s;
+  }
+  .demo-item[data-active="true"] .demo-detail {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  /* Letters that roll on hover */
+  .roll-text {
+    display: inline-flex;
+    overflow: hidden;
+    line-height: 1.5;
+    white-space: pre;
+  }
+  .roll-text > span {
+    position: relative;
+    display: block;
+    transition: transform 0.42s cubic-bezier(0.5, 0, 0.1, 1.25) calc(var(--i) * 22ms);
+  }
+  .roll-text > span::after {
+    content: attr(data-letter);
+    position: absolute;
+    left: 0;
+    top: 100%;
+  }
+  .roll-host:hover .roll-text > span,
+  .roll-host:focus-visible .roll-text > span {
+    transform: translateY(-100%);
+  }
+  @keyframes dot-hop {
+    40% {
+      transform: translateY(-9px) scale(1.25);
+    }
+    70% {
+      transform: none;
+    }
+    85% {
+      transform: translateY(-3px);
+    }
+  }
+  .roll-host:hover .roll-dot {
+    animation: dot-hop 0.6s cubic-bezier(0.3, 0, 0.3, 1);
+  }
+
+  /* Services: without scroll timelines this is a plain swipeable row */
+  .rail-view {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3rem;
+    padding-block: 8rem;
+  }
+  .rail-track {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    padding-inline: max(1.5rem, calc((100vw - 1320px) / 2 + 1.5rem));
+  }
+  .rail-card {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: min(82vw, 430px);
+    min-height: 380px;
+    padding: 2rem;
+    border-radius: 1.5rem;
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, rgba(48, 104, 146, 0.62), rgba(15, 45, 69, 0.78));
+    backdrop-filter: blur(16px);
+    transition: border-color 0.3s;
+  }
+  .rail-card:hover {
+    border-color: #ffffff;
+  }
+
+  /* Safe dvh with 100vh fallback for older Safari */
+  .h-dvh-safe {
+    height: 100vh;
+    height: 100dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Opening a demo from its ball: the new page grows out of the click */
+@keyframes grow-from-ball {
+  from {
+    clip-path: circle(0 at var(--from-x, 50%) var(--from-y, 50%));
+  }
+  to {
+    clip-path: circle(150% at var(--from-x, 50%) var(--from-y, 50%));
+  }
+}
+::view-transition-old(root) {
+  animation: none;
+}
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: grow-from-ball 0.75s cubic-bezier(0.45, 0, 0.15, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+@utility hero-gone {
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 -40px;
+}
+@utility hero-back {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+}
+
+/* Motion tied to the scroll position. Browsers without scroll timelines show the final state. */
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-word {
+    display: inline-block;
+  }
+  @supports (animation-timeline: view()) {
+    @keyframes scroll-word {
+      from {
+        opacity: 0;
+        transform: perspective(700px) translateY(0.9em) rotateX(-75deg);
+      }
+    }
+    @keyframes scroll-rise {
+      from {
+        opacity: 0;
+        transform: perspective(1100px) translateY(110px) rotateX(-24deg);
+      }
+    }
+    @keyframes scroll-tilt {
+      from {
+        opacity: 0;
+        transform: perspective(1200px) translateY(140px) rotateX(-30deg) rotateZ(-5deg) scale(0.82);
+      }
+    }
+    @keyframes scroll-float {
+      from {
+        transform: translateY(140px) rotate(-9deg);
+      }
+      to {
+        transform: translateY(-140px) rotate(9deg);
+      }
+    }
+    @keyframes rail-run {
+      to {
+        transform: translateX(calc(100vw - 100%));
+      }
+    }
+    .scroll-word {
+      transform-origin: 50% 100%;
+      animation: scroll-word linear both;
+      animation-timeline: view();
+      animation-range: entry calc(20% + var(--i) * 14%) cover calc(20% + var(--i) * 2.2%);
+    }
+    .scroll-rise {
+      animation: scroll-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 34%;
+    }
+    .scroll-tilt {
+      animation: scroll-tilt linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 48%;
+    }
+    .scroll-float {
+      animation: scroll-float linear both;
+      animation-timeline: view();
+    }
+    .rail {
+      height: 380vh;
+      view-timeline: --rail block;
+    }
+    .rail-view {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: hidden;
+      padding-block: 5rem 2rem;
+    }
+    .rail-track {
+      width: max-content;
+      overflow: visible;
+      animation: rail-run linear both;
+      animation-timeline: --rail;
+      animation-range: contain 6% contain 96%;
+    }
+  }
+}
