@@ -181,7 +181,7 @@ export async function createCosmosScene(canvas: HTMLCanvasElement, options: Opti
   const rim = new THREE.DirectionalLight("#66b4ff", 2.4);
   rim.position.set(6, 1, -6);
   const fill = new THREE.AmbientLight("#9cc4f0", 0.5);
-  const heart = new THREE.PointLight("#ff5a50", 26, 12, 1.8);
+  const heart = new THREE.PointLight("#ffe3a6", 18, 12, 1.8);
   scene.add(key, rim, fill, heart);
   scene.environmentIntensity = 0.45;
 
@@ -224,6 +224,7 @@ export async function createCosmosScene(canvas: HTMLCanvasElement, options: Opti
   let disposed = false;
   let arrival = 0;
   let ready = false;
+  let pulses: Pulses | undefined;
   Promise.all(
     (["analista", "agro", "tambo"] as const).map((name) =>
       loader.loadAsync(publicUrl(`3d/${name}.glb`)),
@@ -235,16 +236,21 @@ export async function createCosmosScene(canvas: HTMLCanvasElement, options: Opti
         world.traverse((object) => {
           if (!(object instanceof THREE.Mesh)) return;
           const material = object.material as THREE.MeshStandardMaterial;
+          if (i === 0) {
+            // Links stay under the bloom threshold so the inner layers remain readable
+            material.emissiveIntensity = material.name.startsWith("node") ? 0.95 : 0.6;
+            return;
+          }
           // Cycles strengths are far too hot for the bloom pass
           if (material.emissiveIntensity > 1) material.emissiveIntensity = 1.3;
-          else if (i === 0) {
-            // The studio reflections would wash the city out to brown
-            material.color.setRGB(0.72, 0.17, 0.23);
-            material.envMapIntensity = 0.25;
-            material.roughness = 0.75;
-            material.metalness = 0;
-          } else material.color.multiplyScalar(i === 2 ? 0.74 : 0.95);
+          else material.color.multiplyScalar(i === 2 ? 0.74 : 0.95);
         });
+        if (i === 0) {
+          world.traverse(({ userData }) => {
+            if (Array.isArray(userData.paths)) pulses = createPulses(userData.paths, random);
+          });
+          if (pulses) analista.add(pulses.mesh);
+        }
         (i === 0 ? analista : moons[i - 1].body).add(world);
       });
       ready = true;
@@ -407,12 +413,13 @@ export async function createCosmosScene(canvas: HTMLCanvasElement, options: Opti
       packet.position.y += Math.sin(t * Math.PI) * 0.45;
       packet.visible = arrival > 0.9 && satellites > 0.8 && t > 0.12 && t < 0.72;
     }
+    pulses?.update(time);
     constellation.rotation.y = time * 0.012;
 
     key.intensity = 2.1 * light;
     rim.intensity = 2.4 * light;
     fill.intensity = 0.5 * light;
-    heart.intensity = 26 * light;
+    heart.intensity = 18 * light;
     scene.environmentIntensity = 0.45 * light;
     lakeMaterial.uniforms.uLight.value = 0.35 + 0.65 * light;
     lakeMaterial.uniforms.uTime.value = time;
@@ -523,6 +530,7 @@ export async function createCosmosScene(canvas: HTMLCanvasElement, options: Opti
       window.removeEventListener("pointermove", onPointer);
       layout.disconnect();
       for (const texture of textures) texture.dispose();
+      pulses?.dispose();
       scene.traverse((object) => {
         if (!(object instanceof THREE.Points || object instanceof THREE.LineSegments)) return;
         object.geometry.dispose();
@@ -531,6 +539,59 @@ export async function createCosmosScene(canvas: HTMLCanvasElement, options: Opti
       bloom.dispose();
       composer?.dispose();
       stage.dispose();
+    },
+  };
+}
+
+type Pulses = ReturnType<typeof createPulses>;
+
+/**
+ * Signals firing through the Analista's network. `paths` comes from build_worlds.py: routes
+ * of 4 points from the core to the surface, in thousandths.
+ */
+function createPulses(paths: number[], random: () => number) {
+  const STOPS = 4;
+  const count = 44;
+  const points = Array.from({ length: paths.length / 3 }, (_, i) =>
+    new THREE.Vector3().fromArray(paths, i * 3).divideScalar(1000),
+  );
+  const routes = points.length / STOPS;
+  const mesh = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.019, 10, 8),
+    new THREE.MeshBasicMaterial({ color: "#ffffff" }),
+    count,
+  );
+  mesh.frustumCulled = false;
+  const signals = Array.from({ length: count }, () => ({
+    offset: random(),
+    speed: 0.16 + random() * 0.14,
+    seed: Math.floor(random() * routes),
+    inward: random() < 0.35,
+  }));
+  const matrix = new THREE.Matrix4();
+  const place = new THREE.Vector3();
+  return {
+    mesh,
+    update(time: number) {
+      signals.forEach(({ offset, speed, seed, inward }, i) => {
+        const life = time * speed + offset;
+        const trip = Math.floor(life);
+        const progress = life - trip;
+        // Every trip takes another route; 37 is coprime with the 104 routes
+        const start = ((seed + trip * 37) % routes) * STOPS;
+        const along = (inward ? 1 - progress : progress) * (STOPS - 1);
+        const leg = Math.min(STOPS - 2, Math.floor(along));
+        place.lerpVectors(points[start + leg], points[start + leg + 1], along - leg);
+        const size = Math.min(1, Math.sin(progress * Math.PI) * 4);
+        matrix.makeScale(size, size, size).setPosition(place);
+        mesh.setMatrixAt(i, matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+    dispose() {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+      mesh.dispose();
     },
   };
 }

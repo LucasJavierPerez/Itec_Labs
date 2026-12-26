@@ -235,6 +235,7 @@ def export(name, objects):
         export_format="GLB",
         use_selection=True,
         export_apply=True,
+        export_extras=True,
         export_image_format="JPEG",
         export_image_quality=82,
         export_meshopt_compression_enable=True,
@@ -244,43 +245,86 @@ def export(name, objects):
 # ---------------------------------------------------------------- worlds
 
 
-def build_analista():
-    """A planet covered by a city at night. Its skyline is a bar chart that never sleeps."""
-    ground = material("night-ground", "#3a0f18", 0.6)
-    bar = material("night-bar", "#ffffff", 0.38, 0.15)
-    vertex_colors(bar)
-    lit = material("night-lit", "#ff8a6b", 0.4, emission="#ff5a45", strength=5)
-    warm = material("night-warm", "#ffe2b0", 0.4, emission="#ffd08a", strength=6)
+def tube(bm, start, end, radius, index, sides=6):
+    span = end - start
+    rotation = UP.rotation_difference(span.normalized()).to_matrix().to_4x4()
+    verts = bmesh.ops.create_cone(
+        bm, cap_ends=False, segments=sides, radius1=radius, radius2=radius, depth=span.length,
+        matrix=Matrix.Translation((start + end) / 2) @ rotation,
+    )["verts"]
+    for face in {f for v in verts for f in v.link_faces}:
+        face.material_index = index
 
-    core = sphere("ground", ground, 1.0, 64, 32)
+
+def neuron(bm, place, radius, index, detail=2):
+    matrix = Matrix.Translation(place)
+    verts = bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=radius, matrix=matrix)["verts"]
+    for face in {f for v in verts for f in v.link_faces}:
+        face.material_index = index
+
+
+def nearest(place, others, count):
+    ranked = sorted(range(len(others)), key=lambda i: (others[i] - place).length)
+    return [i for i in ranked if (others[i] - place).length > 1e-6][:count]
+
+
+def build_analista():
+    """A neural network in concentric layers, wired from the core to the surface.
+
+    The object carries a `paths` property: core-to-surface routes (4 points each, in
+    thousandths, glTF axes) that the landing uses to send pulses along the links.
+    """
+    # Material names matter: cosmos-scene.ts sets the brightness of links and nodes by prefix
+    links = (("inner", "#ffd257"), ("outer", "#4fa3dc"), ("surface", "#3d86bd"), ("hot", "#e8f5ff"))
+    nodes = (("yellow", "#ffd34d", 40), ("sky", "#8fd3ff", 34), ("white", "#ffffff", 20), ("red", "#ff5a4d", 6))
+    dark = "#0a1420"
+    mats = [material(f"link-{n}", dark, emission=c, strength=1.5) for n, c in links]
+    mats += [material(f"node-{n}", dark, emission=c, strength=2.2) for n, c, _ in nodes]
+    hot, first_node = 3, len(links)
+    weights = [weight for *_, weight in nodes]
+
+    core = Vector()
+    shells = [
+        [d * 0.36 for d in fibonacci(14)],
+        [d * 0.72 for d in fibonacci(42)],
+        [d * (1.08 + random.uniform(-0.04, 0.04)) for d in fibonacci(104)],
+    ]
     bm = bmesh.new()
-    colors = bm.loops.layers.color.new("Color")
-    low, high = Vector(linear("#5a1624")), Vector(linear("#e0525a"))
-    for d in fibonacci(3000):
-        # Low skyline with a few downtowns; long isolated bars would read as spikes
-        downtown = max(0, noise.noise(d * 2.1 + Vector((3, 1, 7))))
-        height = 0.025 + random.uniform(0.0, 0.05) + downtown * random.uniform(0.05, 0.3)
-        width = random.uniform(0.038, 0.052)
-        roll = random.random()
-        cap = 1 if roll < 0.13 else 2 if roll < 0.22 else 0
-        place = on_surface(d, 0.985, spin=math.atan2(d.y, d.x))
-        box = place @ Matrix.Translation((0, 0, height / 2)) @ Matrix.Diagonal((width, width, height, 1))
-        verts = bmesh.ops.create_cube(bm, size=1, matrix=box)["verts"]
-        for face in {f for v in verts for f in v.link_faces}:
-            is_top = face.normal.dot(d) > 0.8 or (face.calc_center_median() - d * (0.985 + height)).length < 0.004
-            face.material_index = cap if is_top else 0
-            for loop in face.loops:
-                t = min(1, max(0, (loop.vert.co.length - 0.985) / 0.17))
-                shade = low.lerp(high, t**0.8) * (1.0 if not is_top else 1.35)
-                loop[colors] = (*shade, 1)
-    bars = obj_from_bmesh("bars", bm, bar, lit, warm, smooth=False)
-    return [core, bars]
+    neuron(bm, core, 0.1, first_node + 2, 3)
+    for place in shells[0]:
+        tube(bm, core, place, 0.008, 0)
+    parents = []
+    for level, (inner, outer) in enumerate(zip(shells, shells[1:])):
+        chosen = []
+        for place in outer:
+            closest = nearest(place, inner, 2)
+            chosen.append(closest[0])
+            for i in closest:
+                bright = random.random() < 0.16
+                tube(bm, inner[i], place, 0.008 if bright else 0.0058, hot if bright else level)
+        parents.append(chosen)
+    pairs = {tuple(sorted((i, j))) for i, p in enumerate(shells[2]) for j in nearest(p, shells[2], 4)}
+    for i, j in sorted(pairs):
+        tube(bm, shells[2][i], shells[2][j], 0.005, 2)
+    for shell, radius in zip(shells, (0.045, 0.042, 0.036)):
+        for place in shell:
+            kind = random.choices(range(len(nodes)), weights)[0]
+            neuron(bm, place, radius * random.uniform(0.75, 1.35), first_node + kind)
+    network = obj_from_bmesh("network", bm, *mats)
+
+    paths = []
+    for i, tip in enumerate(shells[2]):
+        middle = parents[1][i]
+        for point in (core, shells[0][parents[0][middle]], shells[1][middle], tip):
+            paths += [round(v * 1000) for v in (point.x, point.z, -point.y)]
+    network["paths"] = paths
+    return [network]
 
 
 def still_analista():
-    backdrop("#8a3148", "#1b3a56", 1.0)
+    backdrop("#2c6d97", "#1b3a56", 1.0)
     stars(260)
-    orbit = material("orbit", "#ffd9cf", emission="#ff9a86", strength=1.6)
+    orbit = material("orbit", "#d9efff", emission="#9fd8ff", strength=1.4)
     curve_ring("ring", 1.72, 0.0045, orbit, (1.25, 0.25, 0))
     curve_ring("ring-2", 1.98, 0.003, orbit, (1.4, -0.2, 0))
     tilt = Matrix.Rotation(0.25, 4, "Y") @ Matrix.Rotation(1.25, 4, "X")
@@ -289,9 +333,8 @@ def still_analista():
         place = tilt @ Vector((math.cos(a) * 1.72, math.sin(a) * 1.72, 0))
         ball("node", place, 0.055 if i % 4 else 0.035, material("node", color, 0.25, Coat_Weight=1.0))
     area_light((-4, -3, 4), (0, 0, 0), 3, 420, "#9fc6ff")
-    area_light((4.5, 1, 1.5), (0, 0, 0), 2.5, 700, "#ff5a5a")
-    area_light((1, -5, -3), (0, 0, 0), 4, 90, "#ffb08a")
-    render("analista", (0.6, -6.5, 2.0), (0, 0, 0), 55, fstop=2.0)
+    area_light((4.5, 1, 1.5), (0, 0, 0), 2.5, 400, "#ffe2a8")
+    render("analista", (0.6, -6.5, 2.0), (0, 0, 0), 55, fstop=4.0)
 
 
 def field_texture():

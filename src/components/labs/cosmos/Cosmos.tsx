@@ -9,7 +9,7 @@ const LABELS = [
     to: "/analista-nocturno",
     name: "Analista Nocturno",
     detail: "Revisa todo cada noche y a las 7 deja el informe",
-    dot: "bg-[#ff6a62]",
+    dot: "bg-[#d4f0ff]",
     main: true,
   },
   { to: "/demo-agro", name: "Agro", detail: "Lotes, dosis y NDVI", dot: "bg-[#74d68b]" },

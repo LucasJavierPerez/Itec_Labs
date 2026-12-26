@@ -6,7 +6,7 @@ export const DEMOS = [
     to: "/analista-nocturno",
     name: "Analista Nocturno",
     still: publicUrl("/3d/analista.webp"),
-    glow: "#ff6a62",
+    glow: "#d4f0ff",
     dot: "bg-labs-red",
     title: "Analista Nocturno y chat privado con IA",
     description:
