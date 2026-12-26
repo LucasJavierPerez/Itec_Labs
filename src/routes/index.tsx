@@ -8,6 +8,7 @@ import { DEMOS } from "@/components/labs/demos";
 import { Cosmos } from "@/components/labs/cosmos/Cosmos";
 import { Footer } from "@/components/labs/Footer";
 import { Header } from "@/components/labs/Header";
+import { GlassFrame } from "@/components/labs/GlassFrame";
 import { ScrollTitle } from "@/components/labs/ScrollTitle";
 import { whatsappUrl } from "@/lib/contact-info";
 
@@ -18,6 +19,8 @@ export const Route = createFileRoute("/")({
 const SERVICES = [
   {
     id: "analitica",
+    still: publicUrl("3d/service-analitica.webp"),
+    glow: "#7cc0ff",
     title: "Analítica de datos y BI",
     description:
       "Ordenamos planillas, ERP y bases dispersas en KPIs únicos y tableros ejecutivos claros, con los números que realmente mueven tu negocio.",
@@ -25,13 +28,17 @@ const SERVICES = [
   },
   {
     id: "asistentes-ai",
+    still: publicUrl("3d/analista.webp"),
+    glow: "#d4f0ff",
     title: "Analista Nocturno y chat privado con IA",
     description:
-      "Asistente Text-to-SQL de día y auditoría nocturna automatizada: calcula las cifras en código, verifica cada número y deja a primera hora un informe listo para decidir. Aplicable a cualquier base operativa o ERP, sobre infraestructura privada sin APIs públicas.",
+      "De día responde preguntas sobre tu base o ERP. De noche audita todo, verifica cada número y deja el informe listo a primera hora, en infraestructura privada y sin APIs públicas.",
     deliverable: "Asistente privado, Turno Noche y suite de evaluación",
   },
   {
     id: "ingenieria",
+    still: publicUrl("3d/service-ingenieria.webp"),
+    glow: "#74d68b",
     title: "Ingeniería de datos y automatización",
     description:
       "Pipelines ETL/ELT, calidad de datos, consolidación de ERP y Excel, y alertas automáticas que eliminan horas de reportes manuales cada semana.",
@@ -39,6 +46,8 @@ const SERVICES = [
   },
   {
     id: "predictivo",
+    still: publicUrl("3d/service-predictivo.webp"),
+    glow: "#f8df4c",
     title: "Modelado predictivo y optimización",
     description:
       "Pronósticos de ventas, demanda, stock o producción; detección de anomalías, segmentación y optimización de costos.",
@@ -46,13 +55,17 @@ const SERVICES = [
   },
   {
     id: "vision",
+    still: publicUrl("3d/service-vision.webp"),
+    glow: "#ff8a80",
     title: "Visión por computadora y sensores",
     description:
       "Detección, conteo e inspección automática con cámaras, drones o streams de video, en la nube o en dispositivos locales.",
-    deliverable: "Modelo visual entrenado y inferencia en tiempo real",
+    deliverable: "Modelo visual entrenado e inferencia en tiempo real",
   },
   {
     id: "capacitacion",
+    still: publicUrl("3d/service-capacitacion.webp"),
+    glow: "#ffd9a8",
     title: "Capacitación y mentoría",
     description:
       "Talleres prácticos y acompañamiento técnico en datos, BI, Python e IA aplicada, adaptados a los casos reales de tu equipo.",
@@ -356,26 +369,34 @@ function ServicesSection() {
   return (
     <section data-station="services" className="rail">
       <div className="rail-view">
-        <div className={`${WRAP} w-full`}>
-          <ScrollTitle className="text-4xl md:text-6xl">
-            Desde ordenar planillas hasta poner modelos en producción
+        <div className={`${WRAP} flex w-full flex-wrap items-end justify-between gap-x-10 gap-y-5`}>
+          <ScrollTitle className="rail-title max-w-[24ch]">
+            Desde datos dispersos hasta modelos en producción
           </ScrollTitle>
+          <Link
+            to="/servicios"
+            className="inline-flex min-h-12 items-center rounded-md bg-white px-6 font-semibold text-ink transition-colors hover:bg-white/85"
+          >
+            Ver detalle y plazos
+          </Link>
         </div>
         <div className="rail-track">
-          {SERVICES.map((srv) => (
-            <Link key={srv.id} to="/servicios" hash={srv.id} className="rail-card group">
-              <h3 className="font-display text-2xl font-medium leading-snug decoration-2 underline-offset-4 group-hover:underline md:text-3xl">
+          {SERVICES.map((srv, i) => (
+            <Link
+              key={srv.id}
+              to="/servicios"
+              hash={srv.id}
+              style={{ "--i": i, "--glow": srv.glow } as CSSProperties}
+              className="rail-card group"
+            >
+              <GlassFrame src={srv.still} className="rail-frame" />
+              <h3 className="rail-name mt-5 font-display text-2xl font-medium leading-snug decoration-2 underline-offset-4 group-hover:underline">
                 {srv.title}
               </h3>
-              <p className="mt-4 text-muted-foreground">{srv.description}</p>
-              <p className="mt-auto pt-6 font-semibold">{srv.deliverable}</p>
+              <p className="mt-2 text-muted-foreground">{srv.description}</p>
+              <p className="rail-deliverable mt-2 font-semibold">{srv.deliverable}</p>
             </Link>
           ))}
-          <Link to="/servicios" className="rail-card group justify-end">
-            <span className="font-display text-3xl font-medium decoration-2 underline-offset-4 group-hover:underline md:text-4xl">
-              Ver detalle y plazos
-            </span>
-          </Link>
         </div>
       </div>
     </section>

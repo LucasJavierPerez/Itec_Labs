@@ -1,6 +1,6 @@
 """Builds the iTec Labs worlds: GLB models for the landing scene and Cycles stills.
 
-    blender -b -P blender/build_worlds.py -- [--draft] [--gpu] [--only analista,agro,tambo,datalake,flask]
+    blender -b -P blender/build_worlds.py -- [--draft] [--gpu] [--only analista,agro,tambo,datalake,flask,...]
 
 Output goes to public/3d. Requires no external assets: everything is procedural.
 """
@@ -673,6 +673,201 @@ def still_flask():
     render("flask", (0, -7.4, 1.25), (0, 0, 0.56), 62, size=(1200, 1400), transparent=True)
 
 
+# ---------------------------------------------------------------- services
+
+
+def block(size, location, mat, bevel=0.05, rotation=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=location, rotation=rotation)
+    obj = bpy.context.object
+    obj.scale = size
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    obj.data.materials.append(mat)
+    modifier = obj.modifiers.new("bevel", "BEVEL")
+    modifier.width, modifier.segments = bevel, 5
+    bpy.ops.object.shade_smooth()
+    return obj
+
+
+def disc(radius, depth, location, mat, bevel=0.05, rotation=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cylinder_add(
+        radius=radius, depth=depth, location=location, rotation=rotation, vertices=96
+    )
+    obj = bpy.context.object
+    obj.data.materials.append(mat)
+    modifier = obj.modifiers.new("bevel", "BEVEL")
+    modifier.width, modifier.segments = bevel, 5
+    bpy.ops.object.shade_smooth_by_angle()
+    return obj
+
+
+def cable(points, radius, mat, cyclic=False):
+    """Smooth tube through `points`."""
+    data = bpy.data.curves.new("cable", "CURVE")
+    data.dimensions, data.bevel_depth, data.bevel_resolution = "3D", radius, 6
+    data.resolution_u, data.use_fill_caps = 24, True
+    spline = data.splines.new("BEZIER")
+    spline.bezier_points.add(len(points) - 1)
+    spline.use_cyclic_u = cyclic
+    for knot, place in zip(spline.bezier_points, points):
+        knot.co = place
+        knot.handle_left_type = knot.handle_right_type = "AUTO"
+    obj = bpy.data.objects.new("cable", data)
+    data.materials.append(mat)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def ceramic(color, name="ceramic"):
+    return material(name, color, 0.22, Coat_Weight=1.0)
+
+
+def studio(center, accent):
+    """Backdrop, stars and lights shared by the service stills."""
+    backdrop(center, "#1b3a56", 1.0)
+    stars(160)
+    area_light((-3.5, -4, 4.5), (0, 0, 0), 2.5, 520, "#fff3e2")
+    area_light((4.5, 1.2, 1.5), (0, 0, 0), 2.5, 460, accent)
+    area_light((-3, 3, -1), (0, 0, 0), 3, 220, "#7fb8ff")
+
+
+SERVICE_SIZE = (1040, 650)
+
+
+def still_analitica():
+    studio("#3f7fc0", "#8fc6ff")
+    white = ceramic("#f1f4f7")
+    disc(1.95, 0.16, (0, 0, -1.12), white, 0.07)
+    heights = (0.5, 0.82, 0.68, 1.1, 0.98, 1.4, 1.85)
+    colors = (BLUE, "#f1f4f7", GREEN, BLUE, "#f1f4f7", YELLOW, RED)
+    tops = []
+    for i, (height, color) in enumerate(zip(heights, colors)):
+        x = (i - 3) * 0.46
+        block((0.3, 0.3, height), (x, 0, -1.03 + height / 2), ceramic(color), 0.05)
+        tops.append((x, -0.02, -0.72 + height))
+    line = material("trend", "#ffffff", emission="#e4f3ff", strength=2.5)
+    cable(tops, 0.016, line)
+    for place in tops:
+        ball("dot", place, 0.062, ceramic("#ffffff"))
+    curve_ring("orbit", 2.35, 0.004, line, (1.35, 0.18, 0))
+    render("service-analitica", (0.9, -7.6, 1.8), (0, 0, -0.2), 58, SERVICE_SIZE, fstop=4)
+
+
+def still_ingenieria():
+    studio("#2f8068", "#8dffc0")
+    white, lit = ceramic("#f1f4f7"), material("lit", "#9dffb8", emission="#74f09a", strength=4)
+    for level in range(3):
+        disc(0.74, 0.46, (1.28, 0, -0.72 + level * 0.6), white, 0.09)
+        if level < 2:
+            disc(0.66, 0.16, (1.28, 0, -0.42 + level * 0.6), lit, 0.02)
+    for k, color in enumerate((RED, YELLOW, BLUE, "#ffffff")):
+        z = 1.2 - k * 0.78
+        end = 0.48 - k * 0.4
+        start, stop = Vector((-2.9, 0.1, z)), Vector((0.62, 0, end))
+        route = []
+        for i in range(61):
+            t = i / 60
+            x = start.x + (stop.x - start.x) * t
+            blend = min(1, max(0, (x + 1.7) / 1.25))
+            drop = blend * blend * (3 - 2 * blend)
+            route.append(Vector((x, 0.1 - 0.1 * t, z + (end - z) * drop)))
+        cable(route[::4], 0.02, material("wire", color, emission=color, strength=1.6))
+        for i in range(3 + 2 * (k % 3), 60, 8):
+            ball("data", route[i], 0.095, ceramic(color))
+    render("service-ingenieria", (0.5, -7.2, 1.5), (-0.1, 0, -0.05), 58, SERVICE_SIZE, fstop=4)
+
+
+def still_predictivo():
+    """A landscape of outcomes: the model climbs to the best one."""
+    studio("#8a7430", "#ffe08a")
+
+    def height(x, y):
+        peak = 1.55 * math.exp(-((x - 0.7) ** 2 + (y - 0.1) ** 2) / 0.75)
+        hill = 0.7 * math.exp(-((x + 1.25) ** 2 + (y - 0.45) ** 2) / 0.5)
+        return 0.16 + peak + hill
+
+    pitch, floor = 0.23, -1.1
+    ramp = [Vector(linear(c)) for c in ("#3b76bb", "#3f8a48", "#f8df4c", "#fff3c4")]
+    column = ceramic("#ffffff", "column")
+    vertex_colors(column)
+    bm = bmesh.new()
+    colors = bm.loops.layers.color.new("Color")
+    for i in range(-9, 10):
+        for j in range(-6, 7):
+            x, y = i * pitch, j * pitch
+            tall = height(x, y)
+            place = Matrix.Translation((x, y, floor + tall / 2)) @ Matrix.Diagonal((0.19, 0.19, tall, 1))
+            verts = bmesh.ops.create_cube(bm, size=1, matrix=place)["verts"]
+            level = min(2.99, (tall - 0.16) * 1.95)
+            shade = ramp[int(level)].lerp(ramp[int(level) + 1], level % 1)
+            for face in {f for v in verts for f in v.link_faces}:
+                for loop in face.loops:
+                    loop[colors] = (*shade, 1)
+    columns = obj_from_bmesh("columns", bm, column, smooth=False)
+    modifier = columns.modifiers.new("bevel", "BEVEL")
+    modifier.width, modifier.segments = 0.025, 3
+    trail = material("trail", "#ffffff", emission="#fff6d8", strength=4)
+    climb = []
+    for k in range(9):
+        t = k / 8
+        x, y = -1.75 + 2.35 * t, -1.2 + 1.25 * t
+        climb.append(Vector((x, y, floor + height(x, y) + 0.2)))
+    cable(climb, 0.014, trail)
+    for place in climb[:-1]:
+        ball("step", place, 0.048, trail)
+    ball("optimum", (0.69, 0, floor + height(0.69, 0) + 0.26), 0.22, ceramic(RED))
+    render("service-predictivo", (0.9, -7.6, 3.6), (0, 0, -0.42), 58, SERVICE_SIZE, fstop=5)
+
+
+def still_vision():
+    studio("#96444c", "#ff9a90")
+    turn = Matrix.Rotation(0.32, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
+    face = turn.to_euler()
+    ahead = (turn @ Vector((0, 0, 1))).normalized()
+    shell, black = ceramic("#f1f4f7"), material("barrel", "#101820", 0.35, 0.4)
+    disc(1.25, 0.8, -ahead * 0.35, shell, 0.14, face)
+    disc(1.03, 0.2, ahead * 0.1, black, 0.05, face)
+    for radius, color in ((0.94, RED), (0.72, YELLOW), (0.5, BLUE)):
+        ring = curve_ring("iris", radius, 0.035, ceramic(color), face)
+        ring.location = ahead * 0.21
+    ball("pupil", ahead * 0.02, 0.42, ceramic("#0d1c2b"), 64)
+    ball("glint", ahead * 0.4 + Vector((-0.15, 0, 0.17)), 0.05, material("glint", "#ffffff", emission="#ffffff", strength=8))
+    frame = material("frame", "#a8ff5a", emission="#9dff4a", strength=4)
+    w, h, arm = 1.8, 1.24, 0.42
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            corner = Vector((sx * w, -1, sz * h))
+            block((arm, 0.03, 0.035), corner - Vector((sx * arm / 2, 0, 0)), frame, 0.01)
+            block((0.035, 0.03, arm), corner - Vector((0, 0, sz * arm / 2)), frame, 0.01)
+    render("service-vision", (0.2, -8.4, 0.5), (0, 0, 0), 56, SERVICE_SIZE, fstop=5)
+
+
+def still_capacitacion():
+    studio("#7d6a58", "#ffd9a8")
+    paper = material("paper", "#f4ead8", 0.8)
+    z = -1.12
+    for size, color, spin in (((2.3, 1.5, 0.36), BLUE, 0.1), ((2.05, 1.4, 0.32), RED, -0.14), ((1.8, 1.25, 0.28), GREEN, 0.2)):
+        w, d, t = size
+        cover, angle = ceramic(color), (0, 0, spin)
+        block((w - 0.1, d - 0.1, t - 0.1), (0, 0, z + t / 2), paper, 0.02, angle)
+        for level in (0.03, t - 0.03):
+            block((w, d, 0.06), (0, 0, z + level), cover, 0.025, angle)
+        spine = Matrix.Rotation(spin, 3, "Z") @ Vector((-w / 2 + 0.03, 0, 0))
+        block((0.06, d, t), (spine.x, spine.y, z + t / 2), cover, 0.025, angle)
+        z += t
+    felt = material("felt", "#1c2f44", 0.55, Coat_Weight=0.3)
+    disc(0.52, 0.36, (0, 0, z + 0.18), felt, 0.05)
+    block((1.55, 1.55, 0.07), (0, 0, z + 0.4), felt, 0.03, (0.06, 0, math.pi / 4 + 0.12))
+    gold = material("tassel", YELLOW, 0.35, Coat_Weight=0.5)
+    ball("button", (0, 0, z + 0.46), 0.065, gold)
+    cable([(0, 0, z + 0.47), (0.5, -0.4, z + 0.45), (0.86, -0.62, z + 0.36), (0.9, -0.66, z - 0.1)], 0.022, gold)
+    disc(0.06, 0.24, (0.9, -0.66, z - 0.2), gold, 0.02)
+    orbit = material("orbit", "#fff2df", emission="#ffe6c4", strength=1.6)
+    curve_ring("orbit", 2.1, 0.004, orbit, (1.3, 0.2, 0))
+    for place, radius, color in (((-1.85, -0.2, 0.7), 0.15, "#ffffff"), ((1.9, -0.1, 0.55), 0.19, YELLOW), ((1.6, 0.2, 1.15), 0.08, RED), ((-1.75, 0.1, -0.5), 0.1, BLUE)):
+        ball("idea", place, radius, ceramic(color))
+    render("service-capacitacion", (1.0, -7, 2.0), (0, 0, -0.18), 56, SERVICE_SIZE, fstop=4)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     jobs = {
@@ -681,6 +876,11 @@ def main():
         "tambo": (build_tambo, still_tambo),
         "datalake": (None, still_datalake),
         "flask": (None, still_flask),
+        "analitica": (None, still_analitica),
+        "ingenieria": (None, still_ingenieria),
+        "predictivo": (None, still_predictivo),
+        "vision": (None, still_vision),
+        "capacitacion": (None, still_capacitacion),
     }
     for name, (build, still) in jobs.items():
         if ONLY and name not in ONLY:
